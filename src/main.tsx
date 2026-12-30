@@ -1,5 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "@dev-mainsequence/command-center-sdk/theme/styles.css";
+import "@dev-mainsequence/command-center-sdk/styles.css";
+import "@dev-mainsequence/markets-connectors/styles.css";
 import "./styles.css";
 import App from "./App";
 
