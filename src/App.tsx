@@ -7,6 +7,7 @@ import {
   quartzLightTheme,
   resolveCommandCenterThemeById,
 } from "@dev-mainsequence/command-center-sdk/theme";
+import { connectorEmbedSettings } from "@dev-mainsequence/markets-connectors";
 import type { Session } from "./Explorer";
 
 const Explorer = lazy(() => import("./Explorer"));
@@ -23,21 +24,23 @@ export default function App() {
       setSession({ user: "developer" });
       return;
     }
-    const release = import.meta.env.VITE_HYPERLIQUID_API_RELEASE_UID;
-    const hostOrigin = import.meta.env.VITE_COMMAND_CENTER_ORIGIN;
-    const hostOrigins = import.meta.env.VITE_COMMAND_CENTER_ORIGINS;
-    if (window.parent === window || !release || !(hostOrigins || hostOrigin)) {
+    const settings = connectorEmbedSettings({
+      release: import.meta.env.VITE_HYPERLIQUID_API_RELEASE_UID,
+      hostOrigin: import.meta.env.VITE_COMMAND_CENTER_ORIGIN,
+      hostOrigins: import.meta.env.VITE_COMMAND_CENTER_ORIGINS,
+    });
+    if (window.parent === window || !settings) {
       setMessage(unavailable);
       return;
     }
 
+    const { release, hostOrigins } = settings;
     let currentUser: string | null = null;
     const timeout = window.setTimeout(() => setMessage(unavailable), 15000);
     try {
       const bridge = createStaticSiteIframeClient({
         channel: "mainsequence.hyperliquid",
         hostOrigins,
-        hostOrigin,
         parentWindow: window.parent,
         fastApiRetryPolicy: false,
         onContext(context) {

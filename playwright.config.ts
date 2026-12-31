@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { defineConfig } from "@playwright/test";
 import { resolve, join } from "node:path";
 import { existsSync } from "node:fs";
 
+// The Playwright launcher passes the same generated release to Vite and workers.
+const testRelease = (process.env.HL_TEST_RELEASE ??= randomUUID());
 const backend = resolve(
   process.env.HYPERLIQUID_BACKEND_DIR ?? "../hyperliquid-connectors",
 );
@@ -12,6 +15,7 @@ if (!existsSync(join(backend, "tests/site_server.py")) || !existsSync(python))
   );
 export default defineConfig({
   testDir: "./tests",
+  testMatch: "**/*.spec.ts",
   workers: 1,
   timeout: 35000,
   retries: 0,
@@ -36,8 +40,7 @@ export default defineConfig({
       url: "http://127.0.0.1:4574",
       env: {
         VITE_COMMAND_CENTER_ORIGINS: "http://127.0.0.1:4575",
-        VITE_HYPERLIQUID_API_RELEASE_UID:
-          "d9bc1875-9d82-4964-83d6-bd5b16aecd9f",
+        VITE_HYPERLIQUID_API_RELEASE_UID: testRelease,
       },
       reuseExistingServer: false,
     },

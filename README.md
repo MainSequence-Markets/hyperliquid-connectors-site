@@ -11,7 +11,7 @@ Open **Accounts** and select **Register account**. Enter a name, network and
 public account or subaccount address. Review and confirm the account, then use
 **Sync holdings**. No prior approval or exchange key is needed. Separate users
 can watch the same wallet without sharing history or credentials. Testnet
-accounts are paper accounts. Production currently maps ETH perpetuals.
+accounts are paper accounts. The destination Markets registry determines which perpetuals are available.
 
 In account details, **Add API wallet** accepts only a named API wallet already
 authorized on the selected network. Use its delegated address and private key.
@@ -52,8 +52,8 @@ exercises the SDK handshake, release delegation, account workflow and user
 changes. It uses synthetic identity lookup, Info and Markets responses with
 a temporary SQLite ledger. No live platform session or wallet is needed.
 
-The pinned npm tarball in `vendor/` is the tested 0.3.0 companion build, SHA-256
-`e79306a2bc3b9bc1c5716c43963eb81051063b19943f81062d422aab09dcd2ee`.
+The pinned npm tarball in `vendor/` is the tested 0.3.1 companion build, SHA-256
+`25dc97e3f2988a3d166950660689549f41b5c29579bd88157d6ca56bc0265d94`.
 The lockfile records its integrity. Replace it with a registry version after
 publication. Keep the SDK and React as peer dependencies of the companion.
 
@@ -73,3 +73,25 @@ Command Center supplies `VITE_COMMAND_CENTER_ORIGINS` and the fallback
 `mainsequence.hyperliquid` and requests delegated access only after a trusted
 initialization. A direct link cannot use developer credentials. Configure the
 API's allowed origins with the exact site origin. Deployment and grants are separate operator actions.
+
+## Install in another organization
+
+Run `npm ci --ignore-scripts`, `npm run check` and `npm run test:install` from
+a clean checkout. The install test builds twice with unrelated releases
+and host origins. Playwright exercises a generated release UID with the
+real iframe bridge and a local test API.
+
+The site workflow references the API by repository and resource key.
+Use the operator's shared Python package to render the installation policy.
+
+```sh
+python -m ms_markets_connectors.cli.deployment .mainsequence/workflows/hyperliquid-connectors-site.yaml --key hyperliquid-connectors-site --team "$TEAM_UID" > /tmp/site-candidate.yaml
+```
+
+Review the candidate and validate on the intended branch before promotion.
+Use repeated `--user` or `--team` values for an explicit audience. Placement
+does not grant resource access. `--portable` removes the installation's
+navigation policy for new distributions. **Never apply that omission to
+an existing site.** It would remove the workflow-managed link. Use
+`--preserve-from` with that installation's previous trusted workflow.
+Keep the existing workflow path, resource key and release binding.
