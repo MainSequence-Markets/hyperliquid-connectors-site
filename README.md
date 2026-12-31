@@ -2,28 +2,27 @@
 
 The site uses the shared `ConnectorApplication` from
 `@dev-mainsequence/markets-connectors` and Command Center SDK 0.5.23.
-[The provider adapter](src/hyperliquid.tsx) defines the mainnet address fields,
-review text, published status and recovery eligibility. Account lists, detail,
-holdings, history, review, sync and recovery use the shared components.
-
-The shared session includes the user, release, mainnet network and perpetuals
-market. User changes and sign-out discard pending requests and drafts. The
-presentation shows USD equity, public-address access and the mainnet network.
-Broker credential actions and paper trading are unavailable.
+The shared address registration and optional API wallet components support
+mainnet and testnet. Switching users discards pending requests and drafts.
 
 ## Accounts
 
-Open **Accounts** to inspect your bindings. **Register account** is available
-when the API operator has approved an address for your Main Sequence identity.
-Use its account name and mainnet public address. Never enter private keys.
-Review the identifier and reported equity before confirming. The review
-shows how many holdings registration will write, which is zero. Select the
-account and use **Sync holdings** to publish current positions.
+Open **Accounts** and select **Register account**. Enter a name, network and
+public account or subaccount address. Review and confirm the account, then use
+**Sync holdings**. No prior approval or exchange key is needed. Separate users
+can watch the same wallet without sharing history or credentials. Testnet
+accounts are paper accounts. Production currently maps ETH perpetuals.
+
+In account details, **Add API wallet** accepts only a named API wallet already
+authorized on the selected network. Use its delegated address and private key.
+Never enter a master key or seed phrase. Trading stays disabled. **Remove API
+wallet** deletes the stored credential and leaves monitoring active. Revoke
+exchange authorization separately on Hyperliquid.
 
 A confirmed zero-row snapshot closes prior holdings. History retains up to
 100 nonempty Markets snapshots. Recovery is offered for an unresolved
 publication and reuses the saved observation. The connector cannot trade.
-The backend supports original perpetuals on mainnet only.
+
 
 ## Run the checks
 
@@ -53,8 +52,8 @@ exercises the SDK handshake, release delegation, account workflow and user
 changes. It uses synthetic identity lookup, Info and Markets responses with
 a temporary SQLite ledger. No live platform session or wallet is needed.
 
-The pinned Phase 4 npm tarball in `vendor/` is the tested 0.2.1 companion build, SHA-256
-`27bfc603c43613d2e5a98d0e396f06c6bd9a32d01e363e499cabb9de780fc807`.
+The pinned npm tarball in `vendor/` is the tested 0.3.0 companion build, SHA-256
+`e79306a2bc3b9bc1c5716c43963eb81051063b19943f81062d422aab09dcd2ee`.
 The lockfile records its integrity. Replace it with a registry version after
 publication. Keep the SDK and React as peer dependencies of the companion.
 
@@ -73,5 +72,4 @@ Command Center supplies `VITE_COMMAND_CENTER_ORIGINS` and the fallback
 `VITE_COMMAND_CENTER_ORIGIN`. The client uses channel
 `mainsequence.hyperliquid` and requests delegated access only after a trusted
 initialization. A direct link cannot use developer credentials. Configure the
-API's allowed origins with the exact site origin and set registration approvals
-only on the backend. Deployment and grants are separate operator actions.
+API's allowed origins with the exact site origin. Deployment and grants are separate operator actions.

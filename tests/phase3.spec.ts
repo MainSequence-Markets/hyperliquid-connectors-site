@@ -48,6 +48,16 @@ test("loopback uses server-side identity and rejects foreign origins", async ({
     ).status(),
   ).toBe(403);
   expect((await request.get(api + "/v1/accounts")).status()).toBe(401);
+  await page.getByRole("button", { name: "Register account" }).click();
+  await page.getByLabel("Account name", { exact: true }).fill("Paper reader");
+  const select = page.getByRole("combobox", { name: "Network" });
+  await select.selectOption("testnet");
+  await page.getByLabel("Public address", { exact: true }).fill(address);
+  await page.getByRole("button", { name: "Review registration" }).click();
+  const review = page.getByRole("region", { name: "Registration review" });
+  await expect(review).toContainText("Testnet");
+  await select.selectOption("mainnet");
+  await expect(review).toHaveCount(0);
 });
 
 test("trusted iframe registers, reads, syncs a short and a flat account, and discards access on user change", async ({
@@ -67,8 +77,16 @@ test("trusted iframe registers, reads, syncs a short and a flat account, and dis
     calls.push(r.url());
     if (r.method() === "POST") {
       writes.push(new URL(r.url()).pathname);
-      if (r.url().endsWith("/sync")) expect(r.postData()).toBeNull();
-      else
+      if (r.url().endsWith("/sync") || r.url().endsWith("/remove-keys"))
+        expect(r.postData()).toBeNull();
+      else if (r.url().endsWith("/enroll-api-wallet")) {
+        expect(Object.keys(r.postDataJSON()).sort()).toEqual([
+          "address",
+          "api_wallet_address",
+          "api_wallet_private_key",
+          "network",
+        ]);
+      } else
         expect(r.postDataJSON()).toEqual({
           address,
           network: "mainnet",
@@ -118,9 +136,9 @@ test("trusted iframe registers, reads, syncs a short and a flat account, and dis
       .getByLabel("Account name", { exact: true })
       .fill("Ether reader");
     await expect(frame.locator('input[type="password"]')).toHaveCount(0);
-    await expect(
-      frame.getByRole("combobox", { name: "Environment" }),
-    ).toHaveCount(0);
+    await expect(frame.getByRole("combobox", { name: "Network" })).toHaveValue(
+      "mainnet",
+    );
     await frame.getByLabel("Public address", { exact: true }).fill("bad");
     await button("Review registration").click();
     await expect(frame.getByText(/40 hexadecimal digits/)).toBeVisible();
@@ -160,6 +178,33 @@ test("trusted iframe registers, reads, syncs a short and a flat account, and dis
         ]),
       );
     expect(browserState).not.toContain("site-owner");
+    await button("Add API wallet").click();
+    const simulated = "1".padStart(64, "0");
+    await frame
+      .getByLabel("API wallet address", { exact: true })
+      .fill("0x7e5f4552091a69125d5dfcb7b8c2659029395bdf");
+    await frame
+      .getByLabel("API wallet private key", { exact: true })
+      .fill(simulated);
+    await button("Save API wallet").click();
+    await expect(button("Replace API wallet")).toBeVisible();
+    await expect(frame.locator('input[type="password"]')).toHaveCount(0);
+    expect(
+      await frame
+        .locator("body")
+        .evaluate((el) =>
+          JSON.stringify([
+            el.textContent,
+            location.href,
+            { ...localStorage },
+            { ...sessionStorage },
+          ]),
+        ),
+    ).not.toContain(simulated);
+    await button("Remove API wallet").click();
+    await frame.getByLabel("Type REMOVE to confirm").fill("REMOVE");
+    await button("Confirm removal").click();
+    await expect(button("Add API wallet")).toBeVisible();
     await button("Sync holdings").click();
     await expect(frame.getByText(/Snapshot saved.*0 rows/)).toBeVisible();
     await expect(frame.getByText(/^Flat/)).toBeVisible();
@@ -194,7 +239,7 @@ test("trusted iframe registers, reads, syncs a short and a flat account, and dis
       frame.getByLabel("Public address", { exact: true }),
     ).toHaveCount(0);
     expect((await (await viewerPage).json()).items).toEqual([]);
-    await expect(button("Register account")).toHaveCount(0);
+    await expect(button("Register account")).toBeVisible();
     await expect(frame.getByText("Ether reader", { exact: true })).toHaveCount(
       0,
     );
@@ -210,9 +255,11 @@ test("trusted iframe registers, reads, syncs a short and a flat account, and dis
       "/v1/accounts/registration/preflight",
       "/v1/accounts",
     ]);
-    expect(writes).toHaveLength(4);
+    expect(writes).toHaveLength(6);
     expect(writes[2]).toMatch(/\/actions\/sync$/);
-    expect(writes[3]).toBe(writes[2]);
+    expect(writes[3]).toMatch(/enroll-api-wallet$/);
+    expect(writes[4]).toMatch(/remove-keys$/);
+    expect(writes[5]).toBe(writes[2]);
     expect(errors).toEqual([]);
   } finally {
     parent.close();

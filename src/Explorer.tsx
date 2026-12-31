@@ -40,7 +40,6 @@ export default function Explorer({ session }: { session: Session }) {
   const sessionKey = connectorSessionKey({
     provider: "hyperliquid",
     market: "perpetuals",
-    network: "mainnet",
     release: "release" in session ? session.release : "loopback",
     user: session.user,
   });
